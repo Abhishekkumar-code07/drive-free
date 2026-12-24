@@ -524,9 +524,9 @@ function mpJoin(){
  const code=($('mpc').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){$('mpc').style.borderColor='#ef4444';return}
  MP.host=false;MP.code=code;
  mpPanel('<h2>Joining…</h2><p>Looking for room '+code+'</p>');
- const p=MP.peer=new Peer();
+ const p=MP.peer=new Peer('drivefree-g'+Math.random().toString(36).slice(2,10));
  let done=false;const fail=m=>{if(done)return;done=true;mpPanel(`<h2>⚠️ Could not join</h2><p>${m}</p><button class="btn" onclick="mpMenu()">Back</button>`)};
- p.on('open',()=>{const c=p.connect('drivefree-'+code,{reliable:true});mpWire(c);c.on('open',()=>{done=true});setTimeout(()=>{if(!MP.on)fail('Room '+code+' not found. Check the code.')},9000)});
+ p.on('open',()=>{const c=p.connect('drivefree-'+code,{reliable:true});mpWire(c);c.on('open',()=>{done=true});setTimeout(()=>{if(!MP.on)fail('Could not connect to room '+code+'. Check the code, and that your friend is still on the code screen.')},15000)});
  p.on('error',e=>fail(e.type==='peer-unavailable'?'Room '+code+' not found. Check the code.':'Network problem ('+(e.type||'error')+').'));
 }
 function mpGo(){if(MP.conn&&MP.on){MP.conn.send({t:'go'});mpStart()}}
