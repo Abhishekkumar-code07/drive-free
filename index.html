@@ -93,7 +93,7 @@ html,body{margin:0;height:100%;background:#0b1020;font-family:system-ui,Segoe UI
 <div id="hud">
  <div id="hl" class="card"><div id="tm"></div><div id="lives"></div></div>
  <div id="hc" class="card"><div id="pt"></div><div class="bar"><i id="pb"></i></div></div>
- <div id="hr"><button id="bSnd" title="Sound">🔊</button><button id="bPause" title="Pause">⏸</button><button id="bFs" title="Fullscreen">⛶</button></div>
+ <div id="hr"><button id="bCam" title="Camera (C)">📷</button><button id="bSnd" title="Sound">🔊</button><button id="bPause" title="Pause">⏸</button><button id="bFs" title="Fullscreen">⛶</button></div>
  <div id="sub"></div>
  <div id="fuelbar" class="card"><b id="ft"></b><div class="bar"><i id="fv"></i></div></div>
  <div id="mpbar"></div>
@@ -122,7 +122,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)
 const angDiff=(a,b)=>{let d=a-b;while(d>PI)d-=2*PI;while(d<-PI)d+=2*PI;return d};
 let store={};try{store=JSON.parse(localStorage.getItem('df')||'{}')}catch(e){}
 const save=()=>{try{localStorage.setItem('df',JSON.stringify(store))}catch(e){}};
-const S=Object.assign({steer:'wheel',sound:true,side:1,best:{}},store);
+const S=Object.assign({steer:'wheel',sound:true,side:1,cam:'in',best:{}},store);
 
 /*PHYS*/
 const CARP={L:2.7,vmax:40,amax:5.5};
@@ -183,7 +183,7 @@ function resolve(p,hit,e){
 const renderer=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'});
 let PR=Math.min(window.devicePixelRatio||1,1.75);renderer.setPixelRatio(PR);
 const scene=new THREE.Scene();
-const cam=new THREE.PerspectiveCamera(58,1,.3,1500);scene.add(cam);
+const cam=new THREE.PerspectiveCamera(58,1,.12,1300);scene.add(cam);
 const hemi=new THREE.HemisphereLight(0xcfe6ff,0x6b7a4a,1);scene.add(hemi);
 const sunL=new THREE.DirectionalLight(0xfff1d0,.9);sunL.position.set(-60,120,40);scene.add(sunL);
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
@@ -278,12 +278,14 @@ const carMat=new THREE.MeshLambertMaterial({vertexColors:true});
 const blobMat=new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false});
 const blobGeo=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
 let playerWheelGeo=null;
+let plObj=null;
 function makeCar(type,col,player){
  const T=CT[type],g=new THREE.Group();
  g.add(new THREE.Mesh(carGeo(type,col,!player),carMat));
  const o={g,type,hw:T.hw,hl:T.hl,wheels:[]};
  const bl=new THREE.Mesh(blobGeo,blobMat);bl.scale.set(T.hw*2+1,1,T.hl*2+1.2);bl.position.y=.03;g.add(bl);
  if(player){
+  plObj=o;
   if(!playerWheelGeo)playerWheelGeo=mergeParts([cyl(T.r,.27,0,0,0,'#0d0d10',16),cyl(T.r*.55,.3,0,0,0,'#a7adb7',10)]);
   for(const w of T.wheels){const piv=new THREE.Group();piv.position.set(w[0],T.r,w[1]);const m=new THREE.Mesh(playerWheelGeo,carMat);piv.add(m);g.add(piv);o.wheels.push({piv,m,front:w[2]})}
   o.tailMat=new THREE.MeshBasicMaterial({color:0x5a0b0b});
@@ -381,6 +383,7 @@ addEventListener('keydown',e=>{const k=e.key.toLowerCase();
  if(k==='arrowup'||k==='w')kG=1;if(k==='arrowdown'||k==='s'||k===' ')kB=1;
  if(k==='r'&&!e.repeat&&game&&game.gear)setRev(!inp.rev);
  if(k==='h')horn(true);
+ if(k==='c'&&!e.repeat)toggleCam();
  if((k==='p'||k==='escape')&&!e.repeat)togglePause();
  if(k.startsWith('arrow')||k===' ')e.preventDefault();audioInit()});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();
@@ -416,10 +419,92 @@ function drawGauge(kmh){
  gx.fillStyle='#fff';gx.font='bold 34px system-ui';gx.fillText(kmh|0,0,r*.5);gx.font='16px system-ui';gx.fillStyle='#94a3b8';gx.fillText('km/h',0,r*.5+26);gx.restore();
 }
 
+
+/* ================= COCKPIT (inside-the-car view) ================= */
+let cockpitOn=false,cockSide=0,cock=null;
+const dashC=document.createElement('canvas');dashC.width=512;dashC.height=192;const dctx=dashC.getContext('2d');
+const dashTex=new THREE.CanvasTexture(dashC);dashTex.minFilter=THREE.LinearFilter;
+function dial(x,y,r,max,step,val,lab,redFrom,unit){
+ dctx.save();dctx.translate(x,y);
+ const g=dctx.createRadialGradient(0,0,r*.2,0,0,r);g.addColorStop(0,'#1a2338');g.addColorStop(1,'#05070d');dctx.fillStyle=g;dctx.beginPath();dctx.arc(0,0,r,0,7);dctx.fill();
+ dctx.strokeStyle='#5b7bd1';dctx.lineWidth=3;dctx.beginPath();dctx.arc(0,0,r-1,0,7);dctx.stroke();
+ const a0=135*PI/180,sw=270*PI/180,n=max/step;dctx.font='bold '+(r*.17|0)+'px system-ui';dctx.textAlign='center';dctx.textBaseline='middle';
+ for(let i=0;i<=n;i++){const a=a0+sw*i/n,c=Math.cos(a),sn=Math.sin(a);dctx.strokeStyle=(redFrom&&i*step>=redFrom)?'#ef4444':'#e2e8f0';dctx.lineWidth=3;dctx.beginPath();dctx.moveTo(c*(r-r*.2),sn*(r-r*.2));dctx.lineTo(c*(r-4),sn*(r-4));dctx.stroke();dctx.fillStyle=dctx.strokeStyle;dctx.fillText(lab(i*step),c*(r-r*.38),sn*(r-r*.38))}
+ const a=a0+sw*clamp(val/max,0,1);dctx.strokeStyle='#fb923c';dctx.lineWidth=4;dctx.shadowColor='#fb923c';dctx.shadowBlur=8;dctx.beginPath();dctx.moveTo(-Math.cos(a)*r*.12,-Math.sin(a)*r*.12);dctx.lineTo(Math.cos(a)*(r-r*.24),Math.sin(a)*(r-r*.24));dctx.stroke();dctx.shadowBlur=0;
+ dctx.fillStyle='#fb923c';dctx.beginPath();dctx.arc(0,0,r*.08,0,7);dctx.fill();
+ dctx.fillStyle='#94a3b8';dctx.font=(r*.14|0)+'px system-ui';dctx.fillText(unit,0,r*.62);dctx.restore();
+}
+function drawDash(kmh,rev,lights){
+ dctx.fillStyle='#04060b';dctx.fillRect(0,0,512,192);
+ const gear=rev?'R':kmh<2?'N':String(1+Math.min(4,kmh/32|0)),rpm=900+(kmh<2?0:((kmh%32)/32)*4600+kmh*8);
+ dial(130,96,86,140,20,kmh,v=>v,120,'km/h');
+ dial(382,96,76,8,1,rpm/1000,v=>v,6,'x1000 rpm');
+ dctx.fillStyle='#0b1220';dctx.fillRect(222,40,68,112);dctx.strokeStyle='#27344d';dctx.strokeRect(222,40,68,112);
+ dctx.textAlign='center';dctx.textBaseline='middle';dctx.fillStyle=rev?'#fca5a5':'#86efac';dctx.font='bold 46px system-ui';dctx.fillText(gear,256,78);
+ dctx.fillStyle='#e2e8f0';dctx.font='bold 22px system-ui';dctx.fillText(kmh|0,256,122);dctx.fillStyle='#64748b';dctx.font='12px system-ui';dctx.fillText('km/h',256,142);
+ dctx.font='20px system-ui';dctx.fillText(lights?'💡':'',256,24);
+ dashTex.needsUpdate=true;
+}
+function buildCockpit(){
+ if(cock){cam.remove(cock.g);cock.g.traverse(o=>{if(o.geometry)o.geometry.dispose()})}
+ const g=new THREE.Group(),cx=.4*S.side;
+ const dk=new THREE.MeshLambertMaterial({color:0x2b2e36,emissive:0x0c0d10,fog:false}),
+  dk2=new THREE.MeshLambertMaterial({color:0x1b1d23,emissive:0x07080a,fog:false}),
+  pil=new THREE.MeshLambertMaterial({color:0x202228,emissive:0x08090b,fog:false,side:THREE.DoubleSide}),
+  hood=new THREE.MeshLambertMaterial({color:0x2563eb,emissive:0x07163a,fog:false});
+ const box=(w,h,d,x,y,z,m,rx,ry,rz)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);b.rotation.set(rx||0,ry||0,rz||0);g.add(b);return b};
+ box(2.3,.24,.9,cx,-.5,-1.15,dk);                        // dashboard top
+ box(2.3,.5,.5,cx,-.75,-.6,dk2);                         // lower dash / knees
+ box(.62,.2,.12,0,-.27,-.94,dk2);                        // instrument hood
+ const cl=new THREE.Mesh(new THREE.PlaneGeometry(.56,.21),new THREE.MeshBasicMaterial({map:dashTex,fog:false}));cl.position.set(0,-.225,-.87);cl.rotation.x=-.2;g.add(cl);
+ box(.5,.05,.07,cx+.55,-.37,-1.4,dk2);                  // centre vents
+ box(1.9,.06,2.9,cx,-.33,-3.05,hood);                    // hood
+ box(.05,.95,.06,-.72,.08,-1.0,pil,0,0,.30);             // left A-pillar
+ box(.05,.95,.06,cx+1.0,.08,-1.15,pil,0,0,-.34);         // right A-pillar
+ box(2.8,.3,1.0,cx,.66,-.55,dk2);                        // roof / header
+ box(.12,.22,1.4,-.6,-.2,-.4,dk);                        // driver door sill
+ box(.12,.24,1.4,cx+1.05,-.2,-.4,dk);                    // passenger door sill
+ box(.22,.06,.03,cx,.4,-.98,dk2);                        // mirror body
+ const mc=document.createElement('canvas');mc.width=64;mc.height=16;const mx=mc.getContext('2d'),mg=mx.createLinearGradient(0,0,0,16);mg.addColorStop(0,'#cfe3f7');mg.addColorStop(1,'#7f9bb5');mx.fillStyle=mg;mx.fillRect(0,0,64,16);
+ const mir=new THREE.Mesh(new THREE.PlaneGeometry(.2,.05),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(mc),fog:false}));mir.position.set(cx,.4,-.964);g.add(mir);
+ // steering wheel
+ const wg=new THREE.Group();wg.position.set(0,-.42,-.55);wg.rotation.x=-.6;g.add(wg);
+ const wh=new THREE.Group();wg.add(wh);
+ const rm=new THREE.MeshLambertMaterial({color:0x17181c,emissive:0x060607,fog:false});
+ wh.add(new THREE.Mesh(new THREE.TorusGeometry(.17,.022,10,32),rm));
+ for(const a of[PI,PI*1.5,0]){const sp=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,.015),rm);sp.position.set(Math.cos(a)*.07,Math.sin(a)*.07,0);sp.rotation.z=a;wh.add(sp)}
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.04,.045,.035,16),new THREE.MeshLambertMaterial({color:0x2a2c33,fog:false}));hub.rotation.x=PI/2;wh.add(hub);
+ const mk=new THREE.Mesh(new THREE.BoxGeometry(.01,.035,.01),new THREE.MeshBasicMaterial({color:0xf59e0b,fog:false}));mk.position.set(0,.15,.022);wh.add(mk);
+ g.traverse(o=>{o.renderOrder=0;o.frustumCulled=false});
+ g.visible=false;cam.add(g);cock={g,wheel:wh};cockSide=S.side;
+}
+function setCockpit(on){
+ cockpitOn=on;if(!cock||cockSide!==S.side)buildCockpit();cock.g.visible=on;
+ $('gauge').style.visibility=on?'hidden':'visible';
+ $('wheel').style.opacity=on?'.4':'1';
+}
+function toggleCam(){S.cam=S.cam==='in'?'out':'in';store.cam=S.cam;save();toast(S.cam==='in'?'📷 Inside view':'📷 Chase view','')}
 /* ================= CAMERA ================= */
 let camH=0,camShake=0,camOff=0;
+let ckT=0;
 function followCam(dt,c,o){
  const sp=Math.hypot(c.vx,c.vz);
+ const want=S.cam==='in'&&!inp.rev&&!o.noIn;
+ if(want!==cockpitOn||(want&&cockSide!==S.side))setCockpit(want);
+ if(plObj)plObj.g.visible=!want;
+ if(want){
+  const th=c.th,fx=Math.sin(th),fz=Math.cos(th),rx=-Math.cos(th),rz=Math.sin(th),off=.4*S.side;
+  ckT+=dt*(4+sp*.5);const bump=Math.sin(ckT)*.004*Math.min(1,sp/15);
+  cam.position.set(c.x-rx*off+fx*.1,1.2+bump,c.z-rz*off+fz*.1);
+  const lh=th-c.steer*.1;
+  cam.up.set(0,1,0);cam.lookAt(cam.position.x+Math.sin(lh)*20,1.2-.5+bump*2,cam.position.z+Math.cos(lh)*20);
+  let tf=64+sp*.22;if(Math.abs(cam.fov-tf)>.05){cam.fov=lerp(cam.fov,tf,Math.min(1,dt*3));cam.updateProjectionMatrix()}
+  const sk=camShake>0?camShake:0;if(sk>0)camShake=Math.max(0,camShake-dt);
+  cock.g.position.set(rnd(-1,1)*sk*.05,rnd(-1,1)*sk*.04-bump*.5,0);
+  cock.wheel.rotation.z=-(wheelDrag?wheelA/100*1.5:c.steer*1.5);
+  drawDash(sp*3.6*(inp.rev&&0?1:1),false,game&&game.variant==='night');
+  camH=th;return;
+ }
  camH+=angDiff(c.th,camH)*Math.min(1,dt*(o.lag||4));
  const h=camH+camOff,d=o.dist+sp*(o.dsp===undefined?.05:o.dsp);
  let px=c.x-Math.sin(h)*d,pz=c.z-Math.cos(h)*d,py=o.h+sp*.01;
@@ -548,7 +633,7 @@ function togglePause(force){
  $('ov').dataset.p='1';$('hud').style.display='block';engineSnd(0,0,false);horn(false);
 }
 function toggleFs(){const d=document,e=d.documentElement;if(!d.fullscreenElement&&!d.webkitFullscreenElement){const f=e.requestFullscreen||e.webkitRequestFullscreen;if(f)Promise.resolve(f.call(e)).then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(_){}}).catch(()=>{})}else{(d.exitFullscreen||d.webkitExitFullscreen).call(d)}}
-$('bFs').onclick=toggleFs;$('bPause').onclick=()=>togglePause();
+$('bFs').onclick=toggleFs;$('bCam').onclick=toggleCam;$('bPause').onclick=()=>togglePause();
 $('bSnd').onclick=()=>{S.sound=!S.sound;store.sound=S.sound;save();$('bSnd').textContent=S.sound?'🔊':'🔇'};
 $('bSnd').textContent=S.sound?'🔊':'🔇';
 
@@ -672,7 +757,7 @@ function startHwy(variant,demo,mp){
   if(spot){spot.position.set(P.x,1.1,P.z+1.5);spot.target.position.set(P.x+Math.sin(P.th)*30,0,P.z+Math.cos(P.th)*30)}
   if(rainL){const a=rpos;for(let i=0;i<NR;i++){const k=i*6;let y=a[k+1]-dt*(16+i%5),z=a[k+2]+sp*dt;if(y<-3||z>-1){y=rnd(8,14);z=-rnd(2,40);a[k]=rnd(-14,14)}a[k+1]=y;a[k+2]=z;a[k+3]=a[k]-.03;a[k+4]=y-.55;a[k+5]=z}rainL.geometry.attributes.position.needsUpdate=true}
   camOff=demo?Math.sin(t*.25)*.45:0;
-  followCam(dt,P,{dist:demo?9:9,h:demo?2.6:4.4,look:demo?9:14,ly:1.2,fov:demo?50:58,lag:5});
+  followCam(dt,P,{dist:demo?9:9,h:demo?2.6:4.4,look:demo?9:14,ly:1.2,fov:demo?50:58,lag:5,noIn:demo});
   updateSky(dt);engineSnd(Math.max(0,sp),inp.thr,!demo);drawWheel(P);
   if(demo)return;
   hud.tm.textContent='⏱ '+Math.max(0,tleft|0)+'s';hud.lives.textContent='❤'.repeat(Math.max(0,3-hits))+'🖤'.repeat(Math.min(3,hits));
