@@ -535,7 +535,7 @@ function startHwy(variant,demo){
  }
  for(let i=0;i<60&&traffic.length<10;i++)spawnT(rnd(60,450));
  let dist=0,tleft=cfg.time,hits=0,cool=0,fuel=FUEL0,hydro=0,ended=false,t=0;
- const env={mu:rain?.62:.95,grip:rain?3.2:13,brakeD:rain?5.2:9.5,hydro:0};
+ const env={mu:rain?.62:.95,grip:rain?3.2:13,brakeD:rain?11:19,hydro:0};
  setSub(night?'🌙 Night: headlights on — watch for red tail-lights':rain?'🌧 Wet road — brake early, steer gently, avoid puddles':'');
  $('hud').style.display=demo?'none':'block';$('gearind').style.display='none';$('bGear').style.display='none';$('cityui').style.display='none';
  $('fuelbar').style.display=fuelM?'block':'none';
@@ -679,7 +679,7 @@ function startCity(){
  const bad=(m)=>{viol++;toast(m,'bad');camShake=.3};
  G.update=function(dt){
   ct+=dt;tleft-=dt;cool-=dt;readInput();
-  stepCar(P,inp,dt,{mu:.95,grip:13,brakeD:9.5,hydro:0});
+  stepCar(P,inp,dt,{mu:.95,grip:13,brakeD:19,hydro:0});
   const sp=fwdSpeed(P),kmh=Math.abs(sp)*3.6;
   const pb={x:P.x,z:P.z,hw:.9,hl:2.1,th:P.th};
   for(const o of obst){if(Math.abs(o.x-P.x)>o.hw+6||Math.abs(o.z-P.z)>o.hl+6)continue;const h=obb(pb,o);if(h){const imp=resolve(P,h,.1);pb.x=P.x;pb.z=P.z;if(imp>3&&cool<=0){cool=1.5;bad(o.kind==='curb'?'Hit the curb!':'Crash!');thud(imp*2)}}}
@@ -753,7 +753,7 @@ function startPark(){
  const pl=makeCar('sedan','#2563eb',true);world.add(pl.g);
  const P=newCar(0,-10,0);
  let tleft=90,bumps=0,cool=0,okT=0,ended=false;
- const env={mu:.95,grip:14,brakeD:9,hydro:0};
+ const env={mu:.95,grip:14,brakeD:15,hydro:0};
  $('hud').style.display='block';$('gearind').style.display='block';$('bGear').style.display='block';$('cityui').style.display='none';$('fuelbar').style.display='none';
  setSub('Reverse or drive into the yellow slot, then stop');hideOverlay();toast('Park in the yellow slot','good');
  camH=0;camOff=0;cam.fov=55;
