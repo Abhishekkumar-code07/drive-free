@@ -69,6 +69,23 @@ html,body{margin:0;height:100%;background:#0b1020;font-family:system-ui,Segoe UI
 #rot{position:fixed;inset:0;background:#0b1020;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:50;font-size:20px;text-align:center;padding:20px}
 #rot div{font-size:64px}
 @media (orientation:portrait) and (max-width:900px){#rot{display:flex}}
+
+@keyframes shine{0%{background-position:0 0}100%{background-position:200% 0}}
+@keyframes pop{0%{opacity:0;transform:translateY(14px) scale(.94)}100%{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 5px 0 #7c2d12,0 0 0 0 #fb923c88}50%{box-shadow:0 5px 0 #7c2d12,0 0 0 10px #fb923c00}}
+.logo{background:linear-gradient(100deg,#fff 0%,#fff 35%,#fde68a 45%,#fff 55%,#fff 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 3.5s linear infinite;filter:drop-shadow(0 4px 0 #0b3a8f) drop-shadow(0 8px 14px #000b);text-shadow:none}
+.logo span{color:transparent;background:linear-gradient(#fde047,#f59e0b);-webkit-background-clip:text;background-clip:text}
+.mc{animation:pop .45s both}
+.big{border:0;border-radius:16px;padding:clamp(8px,2vh,16px) clamp(16px,3vw,34px);font-size:clamp(15px,3.4vh,24px);font-weight:900;letter-spacing:1px;color:#fff;cursor:pointer;margin:4px 6px;
+ background:linear-gradient(#fb923c,#ea580c);box-shadow:0 5px 0 #7c2d12;animation:pulse 2s infinite}
+.big.mp{background:linear-gradient(#a78bfa,#6d28d9);box-shadow:0 5px 0 #3b0f8c;animation:none}
+.big:active{transform:translateY(3px)}
+.chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.chips span{background:rgba(8,14,30,.7);border:1px solid #ffffff2e;border-radius:99px;padding:3px 12px;font-size:clamp(10px,2vh,13px);color:#fde68a}
+.tip{margin:6px auto 0;max-width:560px;font-size:clamp(11px,2.2vh,14px);color:#e2e8f0;text-shadow:0 2px 6px #000}
+.code{font-size:clamp(34px,10vh,60px);font-weight:900;letter-spacing:10px;color:#fde047;margin:6px 0}
+.panel input{font-size:24px;font-weight:800;letter-spacing:6px;text-transform:uppercase;text-align:center;width:6.2em;padding:8px;border-radius:10px;border:2px solid #6d28d9;background:#0b1020;color:#fff}
+#mpbar{position:absolute;left:50%;top:max(104px,calc(env(safe-area-inset-top) + 96px));transform:translateX(-50%);padding:3px 14px;border-radius:99px;background:#4c1d95dd;font-weight:800;font-size:clamp(11px,2.4vh,15px);display:none;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -79,6 +96,7 @@ html,body{margin:0;height:100%;background:#0b1020;font-family:system-ui,Segoe UI
  <div id="hr"><button id="bSnd" title="Sound">🔊</button><button id="bPause" title="Pause">⏸</button><button id="bFs" title="Fullscreen">⛶</button></div>
  <div id="sub"></div>
  <div id="fuelbar" class="card"><b id="ft"></b><div class="bar"><i id="fv"></i></div></div>
+ <div id="mpbar"></div>
  <div id="toast"></div>
  <canvas id="gauge" width="240" height="240"></canvas>
  <div id="gearind">D</div>
@@ -96,6 +114,7 @@ html,body{margin:0;height:100%;background:#0b1020;font-family:system-ui,Segoe UI
 <div id="rot"><div>📱↻</div><p style="margin:8px 0;max-width:88vw">Please rotate your phone to landscape</p><small style="opacity:.7;font-size:14px">The game plays sideways</small></div>
 
 <script src="three.min.js"></script>
+<script src="peerjs.min.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -112,9 +131,9 @@ function newCar(x,z,th){return{x,z,th:th||0,vx:0,vz:0,steer:0,thr:0,spin:0,yaw:0
 function stepCar(c,inp,dt,env){
  let s=Math.sin(c.th),co=Math.cos(c.th);
  let vf=c.vx*s+c.vz*co;
- c.steer+=(inp.steer-c.steer)*Math.min(1,dt*7);
+ c.steer+=(inp.steer-c.steer)*Math.min(1,dt*6);
  const sp=Math.abs(vf);
- let ang=c.steer*0.55/(1+sp/22);
+ let ang=c.steer*0.5/(1+sp/12);
  if(env.hydro>0)ang*=.15;
  let w=sp<0.05?0:vf/CARP.L*Math.tan(ang);
  const wmax=env.mu*9.8/Math.max(sp,2);
@@ -349,7 +368,7 @@ const inp={steer:0,thr:0,brake:0,rev:false};
 let wheelA=0,wheelDrag=null,kL=0,kR=0,kG=0,kB=0,pG=0,pB=0,bL=0,bR=0,paused=true;
 const wheelEl=$('wheel');
 wheelEl.addEventListener('pointerdown',e=>{wheelEl.setPointerCapture(e.pointerId);const r=wheelEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;wheelDrag={cx,cy,a0:Math.atan2(e.clientY-cy,e.clientX-cx),w0:wheelA};e.preventDefault()});
-wheelEl.addEventListener('pointermove',e=>{if(!wheelDrag)return;let d=(Math.atan2(e.clientY-wheelDrag.cy,e.clientX-wheelDrag.cx)-wheelDrag.a0)*180/PI;if(d>180)d-=360;if(d<-180)d+=360;wheelA=clamp(wheelDrag.w0+d,-110,110)});
+wheelEl.addEventListener('pointermove',e=>{if(!wheelDrag)return;let d=(Math.atan2(e.clientY-wheelDrag.cy,e.clientX-wheelDrag.cx)-wheelDrag.a0)*180/PI;if(d>180)d-=360;if(d<-180)d+=360;wheelA=clamp(wheelDrag.w0+d,-100,100)});
 const wUp=()=>{wheelDrag=null};wheelEl.addEventListener('pointerup',wUp);wheelEl.addEventListener('pointercancel',wUp);
 function hold(id,on,off){const b=$(id);b.addEventListener('pointerdown',e=>{try{b.setPointerCapture(e.pointerId)}catch(_){}on();b.classList.add('on');e.preventDefault()});const u=()=>{off();b.classList.remove('on')};b.addEventListener('pointerup',u);b.addEventListener('pointercancel',u);b.addEventListener('lostpointercapture',u)}
 hold('bGas',()=>pG=1,()=>pG=0);hold('bBrk',()=>pB=1,()=>pB=0);
@@ -368,13 +387,17 @@ addEventListener('keyup',e=>{const k=e.key.toLowerCase();
  if(k==='arrowleft'||k==='a')kL=0;if(k==='arrowright'||k==='d')kR=0;
  if(k==='arrowup'||k==='w')kG=0;if(k==='arrowdown'||k==='s'||k===' ')kB=0;if(k==='h')horn(false)});
 addEventListener('blur',()=>{kL=kR=kG=kB=pG=pB=bL=bR=0;horn(false);if(game&&!paused&&!game.demo)togglePause(true)});
+let kS=0,riT=0;
 function readInput(){
+ const n=performance.now(),dt=Math.min(.05,(n-riT)/1000||.016);riT=n;
  if(!wheelDrag)wheelA=0;
- inp.steer=clamp((wheelDrag?wheelA/110:0)+(kR-kL)+(bR-bL),-1,1);
+ const kt=(kR-kL)+(bR-bL);kS+=clamp(kt-kS,-dt*(kt?3.2:6),dt*(kt?3.2:6));
+ const wv=clamp(wheelA/70,-1,1),wc=Math.sign(wv)*Math.pow(Math.abs(wv),1.35);
+ inp.steer=clamp((wheelDrag?wc:0)+kS,-1,1);
  inp.thr=(kG||pG)?1:0;inp.brake=(kB||pB)?1:0;
 }
 function applySteerMode(){const ar=S.steer==='arrows';wheelEl.style.display=ar?'none':'block';$('arrows').style.display=ar?'flex':'none'}
-function drawWheel(c){const a=wheelDrag?wheelA:(c?c.steer*110:0);wheelEl.style.transform=`rotate(${a}deg)`}
+function drawWheel(c){const a=wheelDrag?wheelA:(c?c.steer*90:0);wheelEl.style.transform=`rotate(${a}deg)`}
 
 /* ================= HUD ================= */
 const hud={tm:$('tm'),lives:$('lives'),pt:$('pt'),pb:$('pb'),sub:$('sub'),toast:$('toast')};
@@ -441,12 +464,16 @@ const MISSIONS={
 const starStr=n=>'⭐'.repeat(n)+'☆'.repeat(3-n);
 function showOverlay(html,cls){const o=$('ov');o.className=cls||'dim';o.innerHTML=html;o.style.display='flex';paused=true;if(cls==='menu')$('hud').style.display='none';$('ctl').style.display='none'}
 function hideOverlay(){$('ov').style.display='none';$('ov').dataset.p='';paused=false;$('hud').style.display='block';$('ctl').style.display='block'}
+const TIPS=['💡 Tap the brake early — the brake is strong, so no need to slam it.','💡 Small wheel turns are enough on the highway. Big turns are for parking.','💡 In rain, brake gently and steer gently or you will slide.','💡 Fuel mission: tap the gas in pulses, then coast.','💡 City: stop at red lights and follow the green arrow.','💡 Race a friend: one makes a room, the other types the 4-letter code.'];
 function menu(){
  startHwy('day',true);
- let cards='';for(const k in MISSIONS){const m=MISSIONS[k],b=S.best[k]||0;cards+=`<button class="mc" style="--a:${m.a};--b:${m.b}" onclick="start('${k}')"><i>${m.icon}</i><b>${m.title}</b><small>${m.sub}</small>${b?`<em>${'★'.repeat(b)}</em>`:''}</button>`}
- showOverlay(`<div><div class="logo">DRIVE<span>FREE</span></div><div class="sub">Free 3D driving-school game · no sign-up · no ads</div>
+ let cards='',i=0,stars=0;for(const k in MISSIONS){const m=MISSIONS[k],b=S.best[k]||0;stars+=b;cards+=`<button class="mc" style="--a:${m.a};--b:${m.b};animation-delay:${.05*i++}s" onclick="start('${k}')"><i>${m.icon}</i><b>${m.title}</b><small>${m.sub}</small>${b?`<em>${'★'.repeat(b)}</em>`:''}</button>`}
+ showOverlay(`<div><div class="logo">DRIVE<span>FREE</span></div><div class="sub">Free 3D driving game · play alone or race a friend · no sign-up · no ads</div>
+ <div class="chips"><span>⭐ ${stars} / 18 stars</span><span>🏁 6 missions</span><span>👥 online race</span></div>
+ <div style="margin:10px 0 2px"><button class="big" onclick="start('day')">▶ QUICK DRIVE</button><button class="big mp" onclick="mpMenu()">👥 RACE A FRIEND</button></div>
  <div class="grid">${cards}</div>
  <div class="opts"><button id="oSt"></button><button id="oSn"></button><button id="oSd"></button><button id="oFs">⛶ Fullscreen</button></div>
+ <div class="tip">${TIPS[Math.random()*TIPS.length|0]}</div>
  <p class="how">Drag the wheel · hold GAS / BRAKE &nbsp;|&nbsp; Keyboard: ← → steer, ↑ gas, ↓/Space brake, R reverse, H horn, P pause</p></div>`,'menu');
  const refresh=()=>{$('oSt').textContent='Steering: '+(S.steer==='wheel'?'🎡 Wheel':'◀▶ Arrows');$('oSn').textContent=S.sound?'🔊 Sound on':'🔇 Sound off';$('oSd').textContent='Traffic: '+(S.side===1?'Right-hand':'Left-hand')};
  refresh();
@@ -454,6 +481,59 @@ function menu(){
  $('oSn').onclick=()=>{S.sound=!S.sound;store.sound=S.sound;save();$('bSnd').textContent=S.sound?'🔊':'🔇';refresh()};
  $('oSd').onclick=()=>{S.side=-S.side;store.side=S.side;save();refresh()};
  $('oFs').onclick=toggleFs;
+}
+/* ================= MULTIPLAYER (peer-to-peer race) ================= */
+const MP={peer:null,conn:null,host:false,code:'',on:false,opp:null,oppDone:false,go:null};
+function mpClose(){try{MP.conn&&MP.conn.close()}catch(_){}try{MP.peer&&MP.peer.destroy()}catch(_){}MP.peer=MP.conn=null;MP.on=false;MP.opp=null;MP.oppDone=false}
+function mpLeave(){mpClose();menu()}
+function mpPanel(h){showOverlay(`<div class="panel">${h}</div>`,'dim')}
+function mpMenu(){
+ if(typeof Peer==='undefined')return mpPanel('<h2>👥 Race a friend</h2><p>The online part did not load. Check your internet and reload the page.</p><button class="btn gr" onclick="menu()">Back</button>');
+ mpClose();
+ mpPanel(`<h2>👥 Race a friend</h2><p>Open this game on both devices. One player makes a room, the other types its 4-letter code. First to <b>2500 m</b> wins!</p>
+ <button class="btn" onclick="mpHost()">➕ Create a room</button>
+ <div style="margin:10px 0"><input id="mpc" maxlength="4" placeholder="CODE" autocomplete="off"><button class="btn gr" onclick="mpJoin()">Join</button></div>
+ <button class="btn gr" onclick="menu()">← Back</button>`);
+}
+function mpWire(c){
+ MP.conn=c;
+ c.on('open',()=>{MP.on=true;c.send({t:'hi'});mpLobby()});
+ c.on('data',d=>{
+  if(!d)return;
+  if(d.t==='s'){MP.opp=MP.opp||{};Object.assign(MP.opp,d);MP.opp.at=performance.now()}
+  else if(d.t==='go'&&!MP.host){mpStart()}
+  else if(d.t==='fin'){MP.oppDone=true;MP.oppTime=d.time}
+  else if(d.t==='bye'){}
+ });
+ c.on('close',()=>{const was=MP.on;MP.on=false;if(was){if(game&&game.mp&&!game.over){game.over=true;endMP('🔌 Friend left','Your friend disconnected.',true)}else if(!game||game.demo)mpPanel('<h2>🔌 Friend left</h2><button class="btn gr" onclick="mpLeave()">Menu</button>')}});
+ c.on('error',()=>{});
+}
+function mpLobby(){
+ mpPanel(`<h2>✅ Friend connected!</h2><p>${MP.host?'You are the host. Press start when ready.':'Waiting for the host to start…'}</p>${MP.host?'<button class="btn" onclick="mpGo()">🏁 START RACE</button>':''}<button class="btn gr" onclick="mpLeave()">Leave</button>`);
+}
+function mpHost(){
+ const letters='ABCDEFGHJKLMNPQRSTUVWXYZ';let code='';for(let i=0;i<4;i++)code+=letters[Math.random()*letters.length|0];
+ MP.host=true;MP.code=code;
+ mpPanel('<h2>Creating room…</h2><p>Connecting to the matchmaking server.</p>');
+ const p=MP.peer=new Peer('drivefree-'+code);
+ p.on('open',()=>mpPanel(`<h2>Your room code</h2><div class="code">${code}</div><p>Tell your friend to press <b>Race a friend → type this code → Join</b>.</p><p>⏳ Waiting for your friend…</p><button class="btn gr" onclick="mpLeave()">Cancel</button>`));
+ p.on('connection',c=>{if(MP.conn&&MP.on){c.close();return}mpWire(c)});
+ p.on('error',e=>{mpPanel(`<h2>⚠️ Could not create room</h2><p>${e.type==='unavailable-id'?'Code clash — try again.':'Network problem ('+(e.type||'error')+'). Try again.'}</p><button class="btn" onclick="mpMenu()">Back</button>`)});
+}
+function mpJoin(){
+ const code=($('mpc').value||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==4){$('mpc').style.borderColor='#ef4444';return}
+ MP.host=false;MP.code=code;
+ mpPanel('<h2>Joining…</h2><p>Looking for room '+code+'</p>');
+ const p=MP.peer=new Peer();
+ let done=false;const fail=m=>{if(done)return;done=true;mpPanel(`<h2>⚠️ Could not join</h2><p>${m}</p><button class="btn" onclick="mpMenu()">Back</button>`)};
+ p.on('open',()=>{const c=p.connect('drivefree-'+code,{reliable:true});mpWire(c);c.on('open',()=>{done=true});setTimeout(()=>{if(!MP.on)fail('Room '+code+' not found. Check the code.')},9000)});
+ p.on('error',e=>fail(e.type==='peer-unavailable'?'Room '+code+' not found. Check the code.':'Network problem ('+(e.type||'error')+').'));
+}
+function mpGo(){if(MP.conn&&MP.on){MP.conn.send({t:'go'});mpStart()}}
+function mpStart(){audioInit();MP.opp=null;MP.oppDone=false;startHwy('day',false,true)}
+function endMP(title,msg,left){
+ engineSnd(0,0,false);horn(false);
+ showOverlay(`<div class="panel"><h2>${title}</h2><p>${msg}</p>${!left&&MP.host?'<button class="btn" onclick="mpGo()">↻ Rematch</button>':''}${!left&&!MP.host?'<p>Host can start a rematch…</p>':''}<button class="btn gr" onclick="mpLeave()">Menu</button></div>`,'dim');
 }
 function start(k){audioInit();if(k==='city')startCity();else if(k==='park')startPark();else startHwy(k)}
 function endGame(title,msg,key,st){
@@ -475,11 +555,11 @@ $('bSnd').textContent=S.sound?'🔊':'🔇';
 /* ================= HIGHWAY ================= */
 const LANES=[-3.6,0,3.6];
 let lastHwy='day';
-function startHwy(variant,demo){
+function startHwy(variant,demo,mp){
  variant=variant||lastHwy;if(!demo)lastHwy=variant;
  const night=variant==='night',rain=variant==='rain',fuelM=variant==='fuel';
  clearWorld();setAtmo(night?'night':rain?'rain':'day');
- const G=game={mode:'hwy',gear:false,variant,demo:!!demo};
+ const G=game={mode:'hwy',gear:false,variant,demo:!!demo,mp:!!mp,over:false};
  const cfg={goal:fuelM?3500:night?2500:rain?2200:2500,time:fuelM?220:night?120:rain?130:110};
  const LEN=960;
  const gt=grassTex(night?'#1f3a22':'#4a8a3c',night?'rgba(255,255,255,.04)':'rgba(255,255,255,.07)');gt.repeat.set(125,125);
@@ -534,12 +614,14 @@ function startHwy(variant,demo){
   const t={o,x:lane,z,v:type==='truck'?rnd(12,16):rnd(14,24),hw:o.hw,hl:o.hl};world.add(o.g);traffic.push(t);return true;
  }
  for(let i=0;i<60&&traffic.length<10;i++)spawnT(rnd(60,450));
+ let ghost=null,gx0=0,gz0=0,gth=0,sendT=0;
+ if(mp){ghost=makeCar('sedan','#ef4444',false);world.add(ghost.g);ghost.g.visible=false;$('mpbar').style.display='block'}else $('mpbar').style.display='none';
  let dist=0,tleft=cfg.time,hits=0,cool=0,fuel=FUEL0,hydro=0,ended=false,t=0;
- const env={mu:rain?.62:.95,grip:rain?3.2:13,brakeD:rain?11:19,hydro:0};
- setSub(night?'🌙 Night: headlights on — watch for red tail-lights':rain?'🌧 Wet road — brake early, steer gently, avoid puddles':'');
+ const env={mu:rain?.62:.95,grip:rain?3.2:13,brakeD:rain?15:26,hydro:0};
+ setSub(mp?'🏁 Race! First to '+cfg.goal+' m wins':night?'🌙 Night: headlights on — watch for red tail-lights':rain?'🌧 Wet road — brake early, steer gently, avoid puddles':'');
  $('hud').style.display=demo?'none':'block';$('gearind').style.display='none';$('bGear').style.display='none';$('cityui').style.display='none';
  $('fuelbar').style.display=fuelM?'block':'none';
- if(!demo){hideOverlay();toast(night?'Night drive — be careful!':rain?'Wet road ahead':fuelM?'Save fuel: pulse the gas & coast':'Reach the goal!','')}
+ if(!demo){hideOverlay();toast(mp?'GO GO GO!':night?'Night drive — be careful!':rain?'Wet road ahead':fuelM?'Save fuel: pulse the gas & coast':'Reach the goal!','')}
  camH=0;camOff=0;cam.fov=58;
  G.update=function(dt){
   t+=dt;readInput();
@@ -566,6 +648,16 @@ function startHwy(variant,demo){
   }
   for(let i=traffic.length-1;i>=0;i--){const tc=traffic[i];if(tc.z<P.z-50||tc.z>P.z+560){world.remove(tc.o.g);traffic.splice(i,1)}}
   if(traffic.length<10)spawnT(P.z+rnd(300,520));
+  if(mp){
+   sendT-=dt;if(sendT<=0&&MP.conn&&MP.on){sendT=.066;try{MP.conn.send({t:'s',x:P.x,z:P.z,th:P.th,v:sp})}catch(_){}}
+   const o=MP.opp;
+   if(o&&o.z!==undefined){const age=Math.min(.3,(performance.now()-o.at)/1000),tx=o.x,tz=o.z+(o.v||0)*age;
+    if(!ghost.g.visible){ghost.g.visible=true;gx0=tx;gz0=tz;gth=o.th}
+    gx0+=(tx-gx0)*Math.min(1,dt*10);gz0+=(tz-gz0)*Math.min(1,dt*10);gth+=angDiff(o.th,gth)*Math.min(1,dt*10);placeCar(ghost,gx0,gz0,gth);
+    const gap=P.z-o.z;hud.pt.textContent=(Math.max(0,dist)|0)+' / '+cfg.goal+' m 🏁';
+    $('mpbar').textContent=gap>=0?'🥇 You lead by '+(gap|0)+' m':'🥈 Friend leads by '+(-gap|0)+' m';$('mpbar').style.background=gap>=0?'#166534dd':'#991b1bdd'}
+   else $('mpbar').textContent='Waiting for friend…';
+  }
   // recycle props
   for(let i=0;i<NT;i++){const q=tr[i];if(q.z<P.z-40){q.z+=NT*5;q.x=(i%2?1:-1)*rnd(10,70);q.s=rnd(.8,1.5);q.dirty=true}
    if(q.dirty){setInst(trunks,i,q.x,1.1*q.s,q.z,q.s,q.s,q.s);setInst(crowns,i,q.x,3.6*q.s,q.z,1.2*q.s,1.35*q.s,1.2*q.s,q.z);q.dirty=false;trunks.instanceMatrix.needsUpdate=crowns.instanceMatrix.needsUpdate=true}}
@@ -589,12 +681,15 @@ function startHwy(variant,demo){
   if(fuelM){$('ft').textContent='⛽ '+Math.max(0,fuel|0)+' left — '+(kmh>95?'Too fast burns fuel!':inp.brake?'Braking wastes fuel: coast early':'Pulse the gas, then coast');$('fv').style.width=clamp(fuel/FUEL0*100,0,100)+'%'}
   if(toastT>0){toastT-=dt;if(toastT<=0)hud.toast.className=''}
   if(ended)return;
+  if(mp){if(MP.oppDone){ended=G.over=true;return endMP('😢 You lost','Your friend reached the finish first. Rematch!')}
+   if(dist>=cfg.goal){ended=G.over=true;try{MP.conn.send({t:'fin',time:0})}catch(_){}return endMP('🏆 YOU WIN!','You reached '+cfg.goal+' m first. Crashes: '+hits+'.')}
+   return}
   if(fuelM&&fuel<=0){ended=true;return endGame('⛽ Out of fuel','Hold about 70–90 km/h, tap the gas in pulses and coast. Heavy braking wastes fuel.',lastHwy)}
   if(hits>=3){ended=true;return endGame('💥 Too many crashes','Keep a longer gap from the car ahead and brake early.',lastHwy)}
   if(tleft<=0){ended=true;return endGame('⏱ Time up','You covered '+(dist|0)+' m of '+cfg.goal+' m. Use clear stretches to go faster.',lastHwy)}
   if(dist>=cfg.goal){ended=true;const s=fuelM?(fuel>=FUEL0*.15?3:fuel>=FUEL0*.05?2:1):(hits===0?3:hits===1?2:1);endGame('🏁 Mission complete!',fuelM?`Fuel left: ${fuel|0} of ${FUEL0}. Crashes: ${hits}.`:`Crashes: ${hits}. Time left: ${tleft|0}s.`,lastHwy,s)}
  };
- G.cleanup=()=>{engineSnd(0,0,false)};
+ G.cleanup=()=>{engineSnd(0,0,false);$('mpbar').style.display='none'};
  if(!demo)G.update(.016);
 }
 const FUEL0=60;
@@ -679,7 +774,7 @@ function startCity(){
  const bad=(m)=>{viol++;toast(m,'bad');camShake=.3};
  G.update=function(dt){
   ct+=dt;tleft-=dt;cool-=dt;readInput();
-  stepCar(P,inp,dt,{mu:.95,grip:13,brakeD:19,hydro:0});
+  stepCar(P,inp,dt,{mu:.95,grip:13,brakeD:26,hydro:0});
   const sp=fwdSpeed(P),kmh=Math.abs(sp)*3.6;
   const pb={x:P.x,z:P.z,hw:.9,hl:2.1,th:P.th};
   for(const o of obst){if(Math.abs(o.x-P.x)>o.hw+6||Math.abs(o.z-P.z)>o.hl+6)continue;const h=obb(pb,o);if(h){const imp=resolve(P,h,.1);pb.x=P.x;pb.z=P.z;if(imp>3&&cool<=0){cool=1.5;bad(o.kind==='curb'?'Hit the curb!':'Crash!');thud(imp*2)}}}
@@ -753,7 +848,7 @@ function startPark(){
  const pl=makeCar('sedan','#2563eb',true);world.add(pl.g);
  const P=newCar(0,-10,0);
  let tleft=90,bumps=0,cool=0,okT=0,ended=false;
- const env={mu:.95,grip:14,brakeD:15,hydro:0};
+ const env={mu:.95,grip:14,brakeD:20,hydro:0};
  $('hud').style.display='block';$('gearind').style.display='block';$('bGear').style.display='block';$('cityui').style.display='none';$('fuelbar').style.display='none';
  setSub('Reverse or drive into the yellow slot, then stop');hideOverlay();toast('Park in the yellow slot','good');
  camH=0;camOff=0;cam.fov=55;
