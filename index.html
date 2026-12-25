@@ -235,7 +235,7 @@ function speckle(x,w,h,n,a){for(let i=0;i<n;i++){x.fillStyle=Math.random()<.5?`r
 
 /* ---------- photo textures (CC0, Poly Haven) ---------- */
 const IMG={};let curAtmo='day';
-['asphalt','grass','rock','concrete','sky'].forEach(n=>{const i=new Image();i.onload=()=>{IMG[n]=i;if(n==='sky'&&curAtmo==='day')try{setAtmo('day')}catch(_){}};i.src='tex/'+n+'.jpg'});
+['asphalt','grass','rock','concrete','sky'].forEach(n=>{const i=new Image();i.onload=()=>{IMG[n]=i;if(n==='sky'&&curAtmo==='day')try{setAtmo('day')}catch(_){}};i.src=n+'.jpg'});
 function skyPhoto(){if(TX.skyP)return TX.skyP;const t=new THREE.Texture(IMG.sky);t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return TX.skyP=t}
 /* ---------- textures ---------- */
 const TX={};
