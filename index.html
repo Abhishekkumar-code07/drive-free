@@ -576,7 +576,7 @@ function instModel(T,col){
  g.traverse(n=>{
   if(n.isMesh&&n.material){
    const ms=Array.isArray(n.material)?n.material:[n.material],out=ms.map(m=>{
-    if(/paint|body|carpaint|exterior/i.test(m.name||'')&&col){m=m.clone();m.color.set(col)}
+    if(/paint|body|carpaint|exterior/i.test(m.name||'')&&col&&!m.map){m=m.clone();m.color.set(col)}
     m.envMap=carMat.envMap||null;m.envMapIntensity=carMat.envMapIntensity;if(MM.indexOf(m)<0)MM.push(m);return m});
    n.material=Array.isArray(n.material)?out:out[0];
   }
@@ -587,25 +587,34 @@ function instModel(T,col){
 /* the "Generic passenger car pack" (cars.glb) holds many cars side by side: split into single cars */
 const PACK={compact:'golf',coupe:'mustang',hatchback:'swift',sedan:'city',offroad:'thar',pickup:'hilux',sport:'911',suv:'t_suv',wagon:'tesla',minivan:'t_van'};
 const PACKT={sedan:'t_sedan',hatchback:'t_hatch'};
+const FLIP={offroad:1,sport:1,wagon:1,suv:1};
 function splitPack(root){
  root.updateMatrixWorld(true);
  const bodies=[],wheels=[];
- root.traverse(n=>{if(!n.parent||n.parent.isMesh)return;const nm=(n.name||'').toLowerCase();let hasM=false;n.traverse(c=>{if(c.isMesh)hasM=true});if(!hasM)return;
-  if(/body/.test(nm)&&!n.isMesh&&n.children.length)bodies.push(n);else if(/^wheel_/.test(nm)&&!/_wheel_\d/.test(nm))wheels.push(n)});
+ root.traverse(n=>{if(!n.parent||n.parent.name!=='RootNode')return;const nm=(n.name||'').toLowerCase();
+  if(/body/.test(nm))bodies.push(n);else if(/^wheel/.test(nm))wheels.push(n)});
  const bc=bodies.map(b=>new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3()));
  const list=bodies.map(b=>({b,w:[]}));
  for(const w of wheels){const c=new THREE.Box3().setFromObject(w).getCenter(new THREE.Vector3());let bi=0,bd=1e9;bc.forEach((q,i)=>{const d=Math.hypot(q.x-c.x,q.z-c.z);if(d<bd){bd=d;bi=i}});list[bi].w.push({w,c})}
  const res={};
  for(const e of list){
-  const key=e.b.name.toLowerCase().replace(/[_\s]*body[_\s]*/,'').trim();if(!PACK[key])continue;
-  const car=new THREE.Group();car.add(e.b.clone(true));
-  const bb=new THREE.Box3().setFromObject(e.b),cz=(bb.min.z+bb.max.z)/2;
-  for(const q of e.w){
-   const piv=new THREE.Group(),m=new THREE.Group();piv.add(m);piv.position.copy(q.c);piv.userData.wp=1;piv.userData.front=q.c.z<cz;
-   q.w.traverse(c=>{if(c.isMesh){const mm=new THREE.Mesh(c.geometry.clone().translate(-q.c.x,-q.c.y,-q.c.z),c.material);m.add(mm)}});
+  const key=e.b.name.toLowerCase().replace(/[_\s]*body[_\s]*/,'').trim();if(!PACK[key]||e.w.length<4)continue;
+  // car centre + heading from the 4 wheels (long axis = wheelbase)
+  const ws=e.w.slice(0,4);let cx=0,cz=0;for(const q of ws){cx+=q.c.x/4;cz+=q.c.z/4}
+  let sxx=0,szz=0,sxz=0;for(const q of ws){const dx=q.c.x-cx,dz=q.c.z-cz;sxx+=dx*dx;szz+=dz*dz;sxz+=dx*dz}
+  const th=.5*Math.atan2(2*sxz,sxx-szz),ax=Math.cos(th),az=Math.sin(th);
+  const fl=FLIP[key]?PI:0,ph=Math.atan2(-ax,az)+fl;
+  const M=new THREE.Matrix4().makeRotationY(ph).multiply(new THREE.Matrix4().makeTranslation(-cx,0,-cz));
+  const car=new THREE.Group();
+  e.b.traverse(c=>{if(c.isMesh){car.add(new THREE.Mesh(c.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(M,c.matrixWorld)),c.material))}});
+  for(const q of ws){
+   const pc=q.c.clone().sub(new THREE.Vector3(cx,0,cz)).applyAxisAngle(new THREE.Vector3(0,1,0),ph);
+   const piv=new THREE.Group(),m=new THREE.Group();piv.add(m);piv.position.copy(pc);piv.userData.wp=1;piv.userData.front=pc.z>0;
+   const R=new THREE.Matrix4().makeRotationY(ph);
+   q.w.traverse(c=>{if(c.isMesh){const g=c.geometry.clone().applyMatrix4(c.matrixWorld).translate(-q.c.x,-q.c.y,-q.c.z).applyMatrix4(R);m.add(new THREE.Mesh(g,c.material))}});
    car.add(piv);
   }
-  car.rotation.y=PI;res[key]=car;
+  res[key]=car;
  }
  return res;
 }
@@ -1251,7 +1260,7 @@ function gPick(rebuild){
   <div class="sts">${bar((c.vmax*.85-30)/50,'Top speed')}${bar((c.amax-4)/8.5,'Acceleration')}${bar((hand-.85)/.45,'Handling')}${bar((c.brk-.85)/.55,'Braking')}</div>
   ${lock?`<div class="lockmsg">🔒 Earn ${c.unlock} ⭐ to unlock (you have ${ts})</div>`:(S.car===c.id?'<div class="lockmsg ok">✅ Selected</div>':`<button class="btn" onclick="gSelect()">Select this car</button>`)}
   <button class="btn gr" onclick="gBack()">← Back</button></div><button class="arr" onclick="gMove(1)">▶</button></div>
-  <div class="how" style="position:absolute;top:8px;left:0;right:0;text-shadow:0 2px 6px #000">Shapes are stylised for the game · names belong to their makers · textures &amp; sky: Poly Haven (CC0) · car models: &quot;Generic passenger car pack&quot; by Comrade1280 (CC-BY 4.0)</div>`,'garage');
+  <div class="how" style="position:absolute;top:8px;left:0;right:0;text-shadow:0 2px 6px #000">Shapes are stylised for the game · names belong to their makers · textures &amp; sky: Poly Haven (CC0) · car models: &quot;Generic passenger car pack&quot; by Comrade1280 &amp; &quot;THAR 4X4&quot; by MB_Mahesh (CC-BY 4.0)</div>`,'garage');
 }
 function gMove(d){gIdx=(gIdx+d+CARS.length)%CARS.length;gPick(true)}
 function gSelect(){const c=CARS[gIdx];S.car=c.id;store.car=c.id;save();setCar(c);gPick(false)}
