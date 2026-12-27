@@ -619,19 +619,32 @@ function splitPack(root){
  }
  return res;
 }
+let MREADY=false,MWAIT=[];
+function modelsDone(){
+ MREADY=true;const ld=document.getElementById('ldcars');if(ld)ld.remove();
+ const w=MWAIT.splice(0);for(const f of w)f();
+ {const o=$('ov');if(!w.length&&o&&o.className==='menu'&&o.style.display!=='none')menu()}
+}
+function whenModels(f){
+ if(MREADY)return false;
+ MWAIT.push(f);
+ if(!document.getElementById('ldcars')){const d=document.createElement('div');d.id='ldcars';d.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:99;background:rgba(10,14,24,.88);color:#fff;font:800 18px system-ui;padding:18px 26px;border-radius:14px;border:1px solid #334155';d.textContent='🚗 Loading real car models…';document.body.appendChild(d)}
+ return true;
+}
 function loadModels(){
- if(!THREE.GLTFLoader)return;
+ if(!THREE.GLTFLoader){modelsDone();return}
  const L=new THREE.GLTFLoader(),jobs=[];
  for(const c of CARS)jobs.push(['car_'+c.id+'.glb',c.id,CT[c.type].hl*2]);
  for(const t of['sedan','hatch','suv','pickup'])jobs.push(['car_t_'+t+'.glb','t_'+t,CT[t].hl*2]);
- for(const j of jobs)L.load(j[0],gl=>{MODELS[j[1]]=normModel(gl.scene,j[2])},undefined,()=>{});
- L.load('cars.glb',gl=>{
-  const r=splitPack(gl.scene),T={};
+ let pend=jobs.length+1;const fin=()=>{if(--pend===0)modelsDone()};
+ for(const j of jobs)L.load(j[0],gl=>{try{MODELS[j[1]]=normModel(gl.scene,j[2])}catch(e){}fin()},undefined,fin);
+ L.load('cars.glb',gl=>{try{
+  const r=splitPack(gl.scene);
   for(const k in r){const id=PACK[k],ct=id==='t_suv'?CT.suv:id==='t_van'?CT.suv:CT[(CARS.find(c=>c.id===id)||{type:'sedan'}).type];
    const m=normModel(r[k],ct.hl*2);if(!MODELS[id])MODELS[id]=m;if(PACKT[k]&&!MODELS[PACKT[k]])MODELS[PACKT[k]]=m;
    if(k==='pickup'&&!MODELS.t_pickup)MODELS.t_pickup=m}
-  MODELS.__pack=1;
- },undefined,()=>{});
+  MODELS.__pack=1}catch(e){}fin()},undefined,fin);
+ setTimeout(()=>{if(!MREADY)modelsDone()},25000);
 }
 let playerWheelGeo=null;
 let plObj=null;
@@ -1394,6 +1407,7 @@ $('bSnd').textContent=S.sound?'🔊':'🔇';
 const LANES=[-3.6,0,3.6];
 let lastHwy='day';
 function startHwy(variant,demo,mp,lv){
+ if(!demo&&whenModels(()=>startHwy(variant,demo,mp,lv)))return;
  variant=variant||lastHwy;if(!demo)lastHwy=variant;
  const night=variant==='night',rain=variant==='rain',fuelM=variant==='fuel';
  clearWorld();setAtmo(night?'night':rain?'rain':'day');
@@ -1643,6 +1657,7 @@ function fuelRate(thr,brake,kmh){return .05+(thr>0&&!brake?thr*(.35+.6*Math.pow(
 const CN=5,CS=96,RW=16;
 function lightState(ct,i,j,vert){const ph=(ct+(i+j)*2.7)%14,q=vert?ph:(ph+7)%14;return q<5?'g':q<6?'y':'r'}
 function startCity(lv){
+ if(whenModels(()=>startCity(lv)))return;
  clearWorld();setAtmo('day');scene.fog.near=70;scene.fog.far=420;
  const G=game={mode:'city',gear:true};
  const SIDE=S.side,M=CN*CS;
@@ -1767,6 +1782,7 @@ function startCity(lv){
 
 /* ================= PARKING ================= */
 function startDrift(){
+ if(whenModels(()=>startDrift()))return;
  clearWorld();setAtmo('day');scene.fog.near=120;scene.fog.far=620;
  const G=game={mode:'drift',gear:false,over:false,variant:'drift'};
  const R=135;
@@ -1841,6 +1857,7 @@ function startDrift(){
  G.update(.016);
 }
 function startPark(lv){
+ if(whenModels(()=>startPark(lv)))return;
  clearWorld();setAtmo('day');scene.fog.near=80;scene.fog.far=420;
  const G=game={mode:'park',gear:true};
  const LX=22,Z0=-18,Z1=27;
