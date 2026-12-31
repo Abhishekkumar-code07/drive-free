@@ -711,15 +711,15 @@ function updateSky(dt){
 
 /* ================= CARS ================= */
 const CARS=[
- {id:'swift',name:'Maruti Swift',kind:'Hatchback',type:'hatch',col:'#e11d48',vmax:38,amax:5.2,str:1.05,grip:1,mu:1,brk:1,gmax:140,eye:1.17,unlock:0,snd:{w:'i4',cyl:4,idle:850,red:6500}},
- {id:'city',name:'Honda City',kind:'Sedan',type:'sedan',col:'#2563eb',vmax:40,amax:5.5,str:1,grip:1,mu:1,brk:1,gmax:140,eye:1.2,unlock:0,snd:{w:'i4',cyl:4,idle:800,red:6800}},
- {id:'thar',name:'Mahindra Thar',kind:'Off-road SUV',type:'suv',col:'#c2410c',vmax:38,amax:5.2,str:.92,grip:.9,mu:.95,brk:.95,gmax:140,eye:1.55,unlock:5,snd:{w:'diesel',cyl:4,idle:780,red:4800}},
- {id:'hilux',name:'Toyota Hilux',kind:'Pickup truck',type:'pickup',col:'#e5e7eb',vmax:40,amax:5.6,str:.9,grip:.92,mu:.95,brk:.95,gmax:140,eye:1.58,unlock:10,snd:{w:'diesel',cyl:4,idle:760,red:4600}},
- {id:'golf',name:'VW Golf GTI',kind:'Hot hatch',type:'hatch',col:'#b91c1c',vmax:49,amax:7.4,str:1.08,grip:1.08,mu:1.1,brk:1.1,gmax:210,eye:1.17,unlock:16,snd:{w:'i4',cyl:4,idle:850,red:6800,turbo:1,pop:1}},
- {id:'tesla',name:'Tesla Model 3',kind:'Electric sedan',type:'ev',col:'#f1f5f9',vmax:56,amax:10,str:1.05,grip:1.1,mu:1.12,brk:1.15,gmax:210,eye:1.2,unlock:22,snd:{w:'ev',cyl:2,idle:300,red:8000}},
- {id:'mustang',name:'Ford Mustang GT',kind:'Muscle car',type:'coupe',col:'#1d4ed8',vmax:58,amax:9,str:1,grip:1.05,mu:1.12,brk:1.1,gmax:210,eye:1.12,unlock:30,snd:{w:'v8',cyl:8,idle:700,red:7000,pop:1}},
- {id:'911',name:'Porsche 911',kind:'Sports car',type:'sports',col:'#facc15',vmax:63,amax:10.5,str:1.1,grip:1.15,mu:1.2,brk:1.25,gmax:210,eye:1.08,unlock:40,snd:{w:'boxer',cyl:6,idle:850,red:7800,pop:1}},
- {id:'huracan',name:'Lamborghini Huracán',kind:'Supercar',type:'super',col:'#84cc16',vmax:70,amax:12,str:1.12,grip:1.2,mu:1.3,brk:1.35,gmax:280,eye:.98,unlock:52,snd:{w:'v10',cyl:10,idle:900,red:8500,pop:1}}
+ {id:'swift',name:'Zippy Hatch',kind:'Hatchback',type:'hatch',col:'#e11d48',vmax:38,amax:5.2,str:1.05,grip:1,mu:1,brk:1,gmax:140,eye:1.17,unlock:0,snd:{w:'i4',cyl:4,idle:850,red:6500}},
+ {id:'city',name:'Metro Sedan',kind:'Sedan',type:'sedan',col:'#2563eb',vmax:40,amax:5.5,str:1,grip:1,mu:1,brk:1,gmax:140,eye:1.2,unlock:0,snd:{w:'i4',cyl:4,idle:800,red:6800}},
+ {id:'thar',name:'Trailblazer 4x4',kind:'Off-road SUV',type:'suv',col:'#c2410c',vmax:38,amax:5.2,str:.92,grip:.9,mu:.95,brk:.95,gmax:140,eye:1.55,unlock:5,snd:{w:'diesel',cyl:4,idle:780,red:4800}},
+ {id:'hilux',name:'Workhorse Pickup',kind:'Pickup truck',type:'pickup',col:'#e5e7eb',vmax:40,amax:5.6,str:.9,grip:.92,mu:.95,brk:.95,gmax:140,eye:1.58,unlock:10,snd:{w:'diesel',cyl:4,idle:760,red:4600}},
+ {id:'golf',name:'Turbo Hot Hatch',kind:'Hot hatch',type:'hatch',col:'#b91c1c',vmax:49,amax:7.4,str:1.08,grip:1.08,mu:1.1,brk:1.1,gmax:210,eye:1.17,unlock:16,snd:{w:'i4',cyl:4,idle:850,red:6800,turbo:1,pop:1}},
+ {id:'tesla',name:'Volt EV',kind:'Electric sedan',type:'ev',col:'#f1f5f9',vmax:56,amax:10,str:1.05,grip:1.1,mu:1.12,brk:1.15,gmax:210,eye:1.2,unlock:22,snd:{w:'ev',cyl:2,idle:300,red:8000}},
+ {id:'mustang',name:'Muscle V8',kind:'Muscle car',type:'coupe',col:'#1d4ed8',vmax:58,amax:9,str:1,grip:1.05,mu:1.12,brk:1.1,gmax:210,eye:1.12,unlock:30,snd:{w:'v8',cyl:8,idle:700,red:7000,pop:1}},
+ {id:'911',name:'Apex GT',kind:'Sports car',type:'sports',col:'#facc15',vmax:63,amax:10.5,str:1.1,grip:1.15,mu:1.2,brk:1.25,gmax:210,eye:1.08,unlock:40,snd:{w:'boxer',cyl:6,idle:850,red:7800,pop:1}},
+ {id:'huracan',name:'Storm V10',kind:'Supercar',type:'super',col:'#84cc16',vmax:70,amax:12,str:1.12,grip:1.2,mu:1.3,brk:1.35,gmax:280,eye:.98,unlock:52,snd:{w:'v10',cyl:10,idle:900,red:8500,pop:1}}
 ];
 let CAR=CARS[1],PHW=.9,PHL=2.1;
 function setCar(c){
@@ -1320,7 +1320,7 @@ function gPick(rebuild){
   <div class="sts">${bar((c.vmax*.85-30)/50,'Top speed')}${bar((c.amax-4)/8.5,'Acceleration')}${bar((hand-.85)/.45,'Handling')}${bar((c.brk-.85)/.55,'Braking')}</div>
   ${lock?`<div class="lockmsg">🔒 Earn ${c.unlock} ⭐ to unlock (you have ${ts})</div>`:(S.car===c.id?'<div class="lockmsg ok">✅ Selected</div>':`<button class="btn" onclick="gSelect()">Select this car</button>`)}
   <button class="btn gr" onclick="gBack()">← Back</button></div><button class="arr" onclick="gMove(1)">▶</button></div>
-  <div class="how" style="position:absolute;top:8px;left:0;right:0;text-shadow:0 2px 6px #000">Shapes are stylised for the game · names belong to their makers · textures &amp; sky: Poly Haven (CC0) · car models: &quot;Generic passenger car pack&quot; by Comrade1280 &amp; &quot;THAR 4X4&quot; by MB_Mahesh (CC-BY 4.0)</div>`,'garage');
+  <div class="how" style="position:absolute;top:8px;left:0;right:0;text-shadow:0 2px 6px #000">Original car names · textures &amp; sky: Poly Haven (CC0) · car models: &quot;Generic passenger car pack&quot; by Comrade1280 &amp; &quot;THAR 4X4&quot; by MB_Mahesh (CC-BY 4.0)</div>`,'garage');
 }
 function gMove(d){gIdx=(gIdx+d+CARS.length)%CARS.length;gPick(true)}
 function gSelect(){const c=CARS[gIdx];S.car=c.id;store.car=c.id;save();setCar(c);gPick(false)}
