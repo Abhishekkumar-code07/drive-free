@@ -190,7 +190,7 @@ function stepCar(c,inp,dt,env){
  let a=0;
  let am=CARP.amax,gri=0;
  if(inp.gr){const gi=inp.gr-1,r=Math.max(vf,0)/(CARP.vmax*GTAB[gi]);gri=r;const cg=Math.pow(GTAB[5]/GTAB[gi],.15),tq=r<.2?.12+r*4.4:(r<.85?1:Math.max(0,1-(r-.85)*6));am=CARP.amax*cg*tq}
- if(inp.rev)a=-c.thr*3.4*(vf>-7?1:0);else a=c.thr*am*(1-Math.max(vf,0)/CARP.vmax);
+ if(inp.rev)a=vf>3?0:-c.thr*3.4*(vf>-7?1:0);else a=c.thr*am*(1-Math.max(vf,0)/CARP.vmax);
  const sg=Math.sign(vf);
  let res=0.35+0.0004*vf*vf;if(c.thr<.05)res+=0.7;if(inp.gr&&c.thr<.05)res+=gri*1.8;
  let nv=vf+a*dt;
@@ -1077,8 +1077,8 @@ function buildCockpit(){
  // lower dash / knee panel
  B(2.0,.34,.5,0,-.62,-.62,'#2a2c33');B(2.0,.05,.5,0,-.47,-.6,'#2c2e34');
  // instrument visor + cheeks
- B(.86,.035,.22,U0,-.02,-.84,'#141519');B(.03,.26,.22,U0-.42,-.15,-.84,'#141519');B(.03,.26,.22,U0+.42,-.15,-.84,'#141519');
- B(.7,.012,.03,U0,-.325,-.73,'#8d93a0');
+ B(.64,.03,.2,U0,-.098,-.84,'#141519');B(.025,.18,.2,U0-.32,-.19,-.84,'#141519');B(.025,.18,.2,U0+.32,-.19,-.84,'#141519');
+ B(.52,.012,.03,U0,-.296,-.73,'#8d93a0');
  // centre stack + screen frame
  B(.54,.34,.1,.2,-.38,-.93,'#0b0b0d',0,-.5);
  for(let i=0;i<5;i++)P.push(cyl(.014,.02,X(.15+i*.065),-.52,-.76,'#8d93a0',10));
@@ -1111,8 +1111,8 @@ function buildCockpit(){
  const cabGeo=mergeParts(P);
  ig.add(new THREE.Mesh(cabGeo,cabMat));
  // ---- cluster, screen, mirrors
- const cl=new THREE.Mesh(new THREE.PlaneGeometry(.76,.285),new THREE.MeshBasicMaterial({map:dashTex,fog:false,toneMapped:false}));cl.position.set(X(U0),-.175,-.795);cl.rotation.x=-.2;ig.add(cl);
- const bez=new THREE.Mesh(new THREE.PlaneGeometry(.79,.31),new THREE.MeshBasicMaterial({color:0x050608,fog:false}));bez.position.set(X(U0),-.175,-.797);bez.rotation.x=-.2;ig.add(bez);
+ const cl=new THREE.Mesh(new THREE.PlaneGeometry(.58,.219),new THREE.MeshBasicMaterial({map:dashTex,fog:false,toneMapped:false}));cl.position.set(X(U0),-.2,-.795);cl.rotation.x=-.2;ig.add(cl);
+ const bez=new THREE.Mesh(new THREE.PlaneGeometry(.6,.239),new THREE.MeshBasicMaterial({color:0x050608,fog:false}));bez.position.set(X(U0),-.2,-.797);bez.rotation.x=-.2;ig.add(bez);
  const scr=new THREE.Mesh(new THREE.PlaneGeometry(.47,.275),new THREE.MeshBasicMaterial({map:infoTex,fog:false,toneMapped:false}));scr.position.set(X(.2),-.335,-.87);scr.rotation.y=-sg*.5;scr.rotation.x=-.16;ig.add(scr);
  // mirrors with live view
  const mk=(w,h,rw,rh)=>{const rt=new THREE.WebGLRenderTarget(rw,rh);rt.texture.wrapS=THREE.RepeatWrapping;rt.texture.repeat.x=-1;rt.texture.offset.x=1;const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:rt.texture,fog:false,toneMapped:false}));return{m,rt}};
@@ -1173,11 +1173,11 @@ const mcam=new THREE.PerspectiveCamera(24,3.84,.2,2600),scam=new THREE.Perspecti
 function cockUpdate(dt,c,sp){
  cockT+=dt;const k=cock,kmh=sp*3.6,night=game&&game.variant==='night',rain=game&&game.variant==='rain';
  k.wheel.rotation.z=-(wheelDrag?wheelA/100*1.5:c.steer*1.5);k.wheel.updateMatrix();
- dashN++;if(dashN%2===0)drawDash(kmh,false,night);
+ dashN++;if(dashN%2===0)drawDash(kmh,inp.rev,night);
  infoN++;if(infoN%6===0)drawInfo(kmh);
  if(infoN%3===0){const h=k.hud.c,inf=(game&&game.dash)||{},tb=clamp(inf.tb||0,0,1);h.clearRect(0,0,512,128);h.fillStyle='rgba(0,0,0,.5)';h.fillRect(0,0,512,128);
   h.fillStyle='rgba(255,255,255,.2)';h.fillRect(8,6,496,14);h.fillStyle=inf.tbOn?'#ff9f1a':'#25d4e6';h.fillRect(8,6,496*tb,14);h.fillStyle='#ff3b30';h.fillRect(470,6,34,14);
-  h.textBaseline='middle';h.fillStyle='#ffb41f';h.font='bold 62px Impact, system-ui';h.textAlign='left';h.fillText('S'+(CAR.snd.w==='ev'?1:ENG.gear),14,74);
+  h.textBaseline='middle';h.fillStyle='#ffb41f';h.font='bold 62px Impact, system-ui';h.textAlign='left';h.fillText(inp.rev?'R':'S'+(CAR.snd.w==='ev'?1:ENG.gear),14,74);
   h.textAlign='right';h.fillText(('00'+Math.round(kmh)).slice(-3),380,74);h.font='bold 28px Impact, system-ui';h.fillText('KMH',470,86);
   h.fillStyle=inf.tbOn?'#ffb41f':'#6e7480';h.font='bold 22px system-ui';h.fillText('N₂O',502,74);k.hud.t.needsUpdate=true}
  k.lamp.intensity=night?.55:0;
@@ -1437,7 +1437,7 @@ function startHwy(variant,demo,mp,lv){
  variant=variant||lastHwy;if(!demo)lastHwy=variant;
  const night=variant==='night',rain=variant==='rain',fuelM=variant==='fuel',free=variant==='free'&&!demo;
  clearWorld();setAtmo(night?'night':rain?'rain':'day');
- const G=game={mode:'hwy',gear:false,variant,demo:!!demo,mp:!!mp,over:false};
+ const G=game={mode:'hwy',gear:!demo&&!mp,variant,demo:!!demo,mp:!!mp,over:false};
  const cfg={goal:fuelM?3500:night?2500:rain?2200:2500,time:fuelM?220:night?120:rain?130:110},TN=lv?lv.traffic:10,TV=lv?lv.tv:1,MH=free?1e9:lv?lv.hits:3;
  if(lv){cfg.goal=lv.goal;cfg.time=lv.time}
  if(free){cfg.goal=1e9;cfg.time=1e9}
@@ -1544,7 +1544,7 @@ function startHwy(variant,demo,mp,lv){
  let dist=0,tleft=cfg.time,hits=0,cool=0,fuel=F0,hydro=0,ended=false,t=0;
  const env={mu:rain?.62:.95,grip:rain?3.2:13,brakeD:rain?15:26,hydro:0};
  setSub(lv?'🏆 Level '+(curLevel+1)+' · '+lv.name:mp?'🏁 Race! First to '+cfg.goal+' m wins':night?'🌙 Night: headlights on — watch for red tail-lights':rain?'🌧 Wet road — brake early, steer gently, avoid puddles':'');
- $('hud').style.display=demo?'none':'block';$('gearind').style.display='none';$('bGear').style.display='none';$('cityui').style.display='none';
+ $('hud').style.display=demo?'none':'block';$('gearind').style.display='none';$('bGear').style.display=(demo||mp)?'none':'block';$('cityui').style.display='none';
  for(const i of['tb','bDip','bTurbo'])$(i).style.display=demo?'none':'';
  $('fuelbar').style.display=fuelM?'block':'none';
  if(!demo){hideOverlay();toast(mp?'GO GO GO!':night?'Night drive — be careful!':rain?'Wet road ahead':fuelM?'Save fuel: pulse the gas & coast':free?'Endless drive — go as far as you like!':'Reach the goal!','')}
