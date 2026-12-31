@@ -1155,7 +1155,7 @@ function setCockpit(on){
  $('gauge').style.visibility=on?'hidden':'visible';
  $('wheel').style.opacity=on?'.4':'1';
 }
-const mcam=new THREE.PerspectiveCamera(24,3.84,.2,900),scam=new THREE.PerspectiveCamera(42,1.43,.2,900),_v=new THREE.Vector3(),_w=new THREE.Vector3();
+const mcam=new THREE.PerspectiveCamera(24,3.84,.2,2600),scam=new THREE.PerspectiveCamera(42,1.43,.2,2600),_v=new THREE.Vector3(),_w=new THREE.Vector3();
 function cockUpdate(dt,c,sp){
  cockT+=dt;const k=cock,kmh=sp*3.6,night=game&&game.variant==='night',rain=game&&game.variant==='rain';
  k.wheel.rotation.z=-(wheelDrag?wheelA/100*1.5:c.steer*1.5);k.wheel.updateMatrix();
@@ -1830,7 +1830,7 @@ function startDrift(){
  const env={mu:.95,grip:13,brakeD:24,hydro:0,easy:true,flick:true};
  $('hud').style.display='block';$('gearind').style.display='none';$('bGear').style.display='none';$('cityui').style.display='none';$('fuelbar').style.display='none';$('mpbar').style.display='none';
  for(const i of['tb','bDip'])$(i).style.display='none';$('bTurbo').style.display='none';
- setSub('🌀 Hold Space (or 🌀) while turning, keep the gas down, steer into the slide');hideOverlay();toast('Drift for points!','good');
+ setSub(matchMedia('(pointer:coarse)').matches?'🌀 Hold the 🌀 button while turning, keep the gas down, steer into the slide':'🌀 Hold Space (or 🌀) while turning, keep the gas down, steer into the slide');hideOverlay();toast('Drift for points!','good');
  camH=0;camOff=0;cam.fov=62;
  const bank=()=>{const pts=Math.round(cur*mult);if(pts>30){total+=pts;if(cur>0&&pts>600)tleft=Math.min(150,tleft+3);toast('+'+pts+(pts>600?'  +3s':''),'good')}bestC=Math.max(bestC,pts);cur=0;mult=1};
  G.update=function(dt){
